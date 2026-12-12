@@ -131,4 +131,4 @@ require (
 	modernc.org/sqlite v1.23.1 // indirect
 )
 
-replace github.com/router-for-me/CLIProxyAPI/v8 => github.com/awsl-project/CLIProxyAPI/v8 v8.0.0-20261129094140-e7d8737d21d3
+replace github.com/router-for-me/CLIProxyAPI/v8 => github.com/awsl-project/CLIProxyAPI/v8 v8.0.0-20261212161843-8af480703d20
