@@ -15,16 +15,18 @@ import {
   ProviderMaxConcurrencyField,
 } from './provider-max-concurrency-field';
 
-interface ZaiProviderViewProps {
+interface MultiProtocolProviderViewProps {
   provider: Provider;
   onDelete: () => void;
   onClose: () => void;
 }
 
-// Edit view for a z.ai (智谱 GLM) provider. z.ai natively serves both the
-// Anthropic Messages endpoint (Claude) and the OpenAI Chat Completions endpoint
-// (OpenAI); the plan (coding vs standard API) selects the OpenAI upstream root.
-export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderViewProps) {
+export function MultiProtocolProviderView({
+  provider,
+  onDelete,
+  onClose,
+}: MultiProtocolProviderViewProps) {
+  const type = provider.type === 'commandcode' ? 'commandcode' : 'zai';
   const { t } = useTranslation();
   const updateProvider = useUpdateProvider();
 
@@ -79,17 +81,15 @@ export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderView
     try {
       const data: Partial<CreateProviderData> = {
         name: name.trim(),
-        type: 'zai',
+        type,
         maxConcurrency: normalizeMaxConcurrency(maxConcurrency),
         config: {
           disableErrorCooldown,
           retryOpenAIPolicyFlaggedPrompt,
           openAISystemPrompt: openAISystemPrompt.trim() || undefined,
-          zai: {
-            // Blank preserves the stored key (backend keeps existing secret).
-            apiKey: apiKey.trim(),
-            plan,
-          },
+          ...(type === 'zai'
+            ? { zai: { apiKey: apiKey.trim(), plan } }
+            : { commandcode: { apiKey: apiKey.trim() } }),
         },
         supportedClientTypes,
       };
@@ -110,7 +110,7 @@ export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderView
       <PageHeader
         icon={<ChevronLeft className="cursor-pointer" onClick={onClose} />}
         title={t('provider.edit')}
-        description={t('addProvider.zai.description')}
+        description={t(`addProvider.${type}.description`)}
       >
         <Button onClick={onDelete} variant="destructive">
           <Trash2 size={14} />
@@ -150,7 +150,7 @@ export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderView
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="z.ai"
+                  placeholder={type === 'zai' ? 'z.ai' : 'Command Code'}
                   className="w-full"
                 />
               </div>
@@ -196,45 +196,44 @@ export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderView
             </div>
           </div>
 
-          {/* Plan (coding vs standard API) */}
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
-              {t('addProvider.zai.planTitle')}
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(['coding', 'api'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setPlan(option)}
-                  className={`text-left p-4 rounded-xl border transition-colors ${
-                    plan === option
-                      ? 'border-provider-zai bg-provider-zai/10'
-                      : 'border-border bg-card hover:border-provider-zai/50'
-                  }`}
-                >
-                  <div className="text-sm font-medium text-foreground">
-                    {t(`addProvider.zai.plan_${option}`)}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {t(`addProvider.zai.plan_${option}Desc`)}
-                  </p>
-                </button>
-              ))}
+          {type === 'zai' && (
+            <div className="space-y-6">
+              <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
+                {t(`addProvider.${type}.planTitle`)}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(['coding', 'api'] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setPlan(option)}
+                    className={`text-left p-4 rounded-xl border transition-colors ${
+                      plan === option
+                        ? 'border-provider-zai bg-provider-zai/10'
+                        : 'border-border bg-card hover:border-provider-zai/50'
+                    }`}
+                  >
+                    <div className="text-sm font-medium text-foreground">
+                      {t(`addProvider.zai.plan_${option}`)}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {t(`addProvider.zai.plan_${option}Desc`)}
+                    </p>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{t(`addProvider.${type}.planHint`)}</p>
             </div>
-            <p className="text-xs text-muted-foreground">{t('addProvider.zai.planHint')}</p>
-          </div>
-
-          {/* Client Types (Claude and/or OpenAI) */}
+          )}
           <div className="space-y-6">
             <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
-              {t('addProvider.zai.clientsTitle')}
+              {t(`addProvider.${type}.clientsTitle`)}
             </h3>
             <div className="flex items-center justify-between p-4 bg-card border border-border rounded-xl">
               <div className="pr-4">
                 <div className="text-sm font-medium text-foreground capitalize">claude</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t('addProvider.zai.clientClaudeDesc')}
+                  {t(`addProvider.${type}.clientClaudeDesc`)}
                 </p>
               </div>
               <Switch
@@ -247,7 +246,7 @@ export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderView
               <div className="pr-4">
                 <div className="text-sm font-medium text-foreground capitalize">openai</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t('addProvider.zai.clientOpenaiDesc')}
+                  {t(`addProvider.${type}.clientOpenaiDesc`)}
                 </p>
               </div>
               <Switch
@@ -260,13 +259,13 @@ export function ZaiProviderView({ provider, onDelete, onClose }: ZaiProviderView
               <div className="pr-4">
                 <div className="text-sm font-medium text-foreground capitalize">codex</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {t('addProvider.zai.clientCodexDesc')}
+                  {t(`addProvider.${type}.clientCodexDesc`)}
                 </p>
               </div>
               <Switch checked={codexEnabled} onCheckedChange={setCodexEnabled} aria-label="codex" />
             </div>
             {supportedClientTypes.length === 0 && (
-              <p className="text-xs text-error">{t('addProvider.zai.clientRequired')}</p>
+              <p className="text-xs text-error">{t(`addProvider.${type}.clientRequired`)}</p>
             )}
           </div>
 

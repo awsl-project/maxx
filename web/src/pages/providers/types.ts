@@ -2,6 +2,7 @@ import type { ClientType, DisguiseType, Provider, ReasoningPolicy } from '@/lib/
 import { getProviderColorVar } from '@/lib/theme';
 import type { LucideIcon } from 'lucide-react';
 import {
+  Terminal,
   Wand2,
   Zap,
   Server,
@@ -36,6 +37,7 @@ export type ProviderTypeKey =
   | 'codex'
   | 'claude'
   | 'openrouter'
+  | 'commandcode'
   | 'zai'
   | 'workbuddy-ai'
   | 'grok'
@@ -109,6 +111,14 @@ export const PROVIDER_TYPE_CONFIGS: Record<ProviderTypeKey, ProviderTypeConfig> 
     color: getProviderColorVar('openrouter'),
     isAccountBased: false,
     getDisplayInfo: () => 'openrouter.ai',
+  },
+  commandcode: {
+    key: 'commandcode',
+    label: 'Command Code',
+    icon: Terminal,
+    color: getProviderColorVar('commandcode'),
+    isAccountBased: false,
+    getDisplayInfo: () => 'commandcode.ai',
   },
   zai: {
     key: 'zai',
@@ -373,6 +383,7 @@ export type ProviderFormData = {
     | 'codex'
     | 'claude'
     | 'openrouter'
+    | 'commandcode'
     | 'zai'
     | 'workbuddy-ai'
     | 'grok'

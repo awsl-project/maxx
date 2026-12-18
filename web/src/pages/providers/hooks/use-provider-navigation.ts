@@ -9,6 +9,7 @@ export const PROVIDER_CREATE_PATHS: Record<ProviderTypeKey, string> = {
   claude: '/providers/create/claude',
   bedrock: '/providers/create/bedrock',
   openrouter: '/providers/create/openrouter',
+  commandcode: '/providers/create/commandcode',
   zai: '/providers/create/zai',
   newapi: '/providers/create/newapi',
   ollama: '/providers/create/ollama',

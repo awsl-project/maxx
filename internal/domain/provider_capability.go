@@ -20,7 +20,7 @@ func CanonicalSupportedClientTypes(providerType string, configured []ClientType)
 	case "ollama":
 		return []ClientType{ClientTypeClaude}
 
-	case "zai":
+	case "commandcode", "zai":
 		// z.ai (智谱 GLM) natively speaks THREE protocols: Anthropic Messages
 		// (/api/anthropic, Claude clients), OpenAI Chat Completions
 		// (/api/[coding/]paas/v4, OpenAI clients) AND OpenAI Responses

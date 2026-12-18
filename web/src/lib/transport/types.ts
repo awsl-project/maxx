@@ -310,6 +310,7 @@ export interface ProviderConfig {
   codex?: ProviderConfigCodex;
   claude?: ProviderConfigClaude;
   openrouter?: ProviderConfigOpenRouter;
+  commandcode?: { apiKey: string };
   zai?: ProviderConfigZai;
   fal?: ProviderConfigFal;
   workbuddyAI?: WorkBuddyAIConfig;

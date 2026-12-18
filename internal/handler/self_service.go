@@ -2390,6 +2390,11 @@ func sanitizeProvider(provider *domain.Provider) *domain.Provider {
 		openrouter.APIKey = ""
 		config.OpenRouter = &openrouter
 	}
+	if config.CommandCode != nil {
+		commandcode := *config.CommandCode
+		commandcode.APIKey = ""
+		config.CommandCode = &commandcode
+	}
 	if config.Zai != nil {
 		zai := *config.Zai
 		zai.APIKey = ""

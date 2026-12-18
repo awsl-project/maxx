@@ -37,15 +37,21 @@ func init() {
 }
 
 type CustomAdapter struct {
-	provider *domain.Provider
+	prepareRequest func(*flow.Ctx, *http.Request)
+	provider       *domain.Provider
 }
 
 func NewAdapter(p *domain.Provider) (provider.ProviderAdapter, error) {
+	return NewAdapterWithRequestHook(p, nil)
+}
+
+func NewAdapterWithRequestHook(p *domain.Provider, prepare func(*flow.Ctx, *http.Request)) (provider.ProviderAdapter, error) {
 	if p.Config == nil || p.Config.Custom == nil {
 		return nil, fmt.Errorf("provider %s missing custom config", p.Name)
 	}
 	return &CustomAdapter{
-		provider: p,
+		provider:       p,
+		prepareRequest: prepare,
 	}, nil
 }
 
@@ -269,6 +275,10 @@ func (a *CustomAdapter) Execute(c *flow.Ctx, upstreamProvider *domain.Provider) 
 				}
 			}
 		}
+	}
+
+	if a.prepareRequest != nil {
+		a.prepareRequest(c, upstreamReq)
 	}
 
 	// Execute request with reasonable timeout

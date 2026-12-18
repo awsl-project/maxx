@@ -660,6 +660,15 @@ func preserveEmptyProviderSecrets(existing, incoming *domain.Provider) {
 				incoming.Config.OpenRouter.APIKey = existing.Config.OpenRouter.APIKey
 			}
 		}
+	case "commandcode":
+		if existing.Config.CommandCode != nil {
+			if incoming.Config.CommandCode == nil {
+				commandcode := *existing.Config.CommandCode
+				incoming.Config.CommandCode = &commandcode
+			} else if incoming.Config.CommandCode.APIKey == "" {
+				incoming.Config.CommandCode.APIKey = existing.Config.CommandCode.APIKey
+			}
+		}
 	case "zai":
 		if existing.Config.Zai != nil {
 			if incoming.Config.Zai == nil {

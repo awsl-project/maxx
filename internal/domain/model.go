@@ -363,6 +363,10 @@ type ProviderConfigOpenRouter struct {
 	APIKey string `json:"apiKey"`
 }
 
+type ProviderConfigCommandCode struct {
+	APIKey string `json:"apiKey"`
+}
+
 // ProviderConfigZai 是 z.ai（智谱 / Zhipu GLM）一级供应商的配置。
 // z.ai 为 GLM 系列（glm-4.6、glm-4.5、glm-4.5-air 等）同时提供 Anthropic Messages
 // 兼容端点（claude 客户端走 /api/anthropic + /v1/messages）和 OpenAI Chat
@@ -471,6 +475,7 @@ type ProviderConfig struct {
 	Codex       *ProviderConfigCodex       `json:"codex,omitempty"`
 	Claude      *ProviderConfigClaude      `json:"claude,omitempty"`
 	OpenRouter  *ProviderConfigOpenRouter  `json:"openrouter,omitempty"`
+	CommandCode *ProviderConfigCommandCode `json:"commandcode,omitempty"`
 	Zai         *ProviderConfigZai         `json:"zai,omitempty"`
 	Fal         *ProviderConfigFal         `json:"fal,omitempty"`
 	WorkBuddyAI *ProviderConfigWorkBuddyAI `json:"workbuddyAI,omitempty"`

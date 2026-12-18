@@ -15,6 +15,7 @@ import (
 
 	adapterprovider "github.com/awsl-project/maxx/internal/adapter/provider"
 	"github.com/awsl-project/maxx/internal/adapter/provider/bedrock"
+	"github.com/awsl-project/maxx/internal/adapter/provider/commandcode"
 	"github.com/awsl-project/maxx/internal/adapter/provider/zai"
 	maxxctx "github.com/awsl-project/maxx/internal/context"
 	"github.com/awsl-project/maxx/internal/cooldown"
@@ -351,6 +352,11 @@ func (h *AdminHandler) fetchProviderRuntimeModels(r *http.Request, provider *dom
 			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "openrouter api key unavailable"}
 		}
 		return fetchOpenAICompatibleModels(r, "https://openrouter.ai/api/v1/models", provider.Config.OpenRouter.APIKey, "openrouter")
+	case "commandcode":
+		if provider.Config.CommandCode == nil || strings.TrimSpace(provider.Config.CommandCode.APIKey) == "" {
+			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "commandcode api key unavailable"}
+		}
+		return fetchOpenAICompatibleModels(r, commandcode.BaseURL+"/models", provider.Config.CommandCode.APIKey, "commandcode")
 	case "zai":
 		if provider.Config.Zai == nil || strings.TrimSpace(provider.Config.Zai.APIKey) == "" {
 			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "zai api key unavailable"}
