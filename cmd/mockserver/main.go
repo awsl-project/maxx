@@ -1,6 +1,6 @@
 // cmd/mockserver is a standalone multi-protocol mock upstream server.
 // It supports OpenAI, Claude, Gemini, and Codex protocols.
-// Behavior is controlled via the X-Mock-Response request header.
+// Set the X-Mock-Response request header to choose a mock response.
 //
 // Usage:
 //
