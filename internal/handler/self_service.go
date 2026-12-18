@@ -612,6 +612,10 @@ func (h *SelfServiceHandler) handleProviders(w http.ResponseWriter, r *http.Requ
 			return
 		}
 		if err := h.svc.CreateProvider(tenantID, &provider); err != nil {
+			if errors.Is(err, domain.ErrInvalidInput) {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
 			writeSelfServiceInternalError(w, "CreateProvider failed", err)
 			return
 		}

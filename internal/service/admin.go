@@ -158,7 +158,7 @@ func (s *AdminService) GetProvider(tenantID uint64, id uint64) (*domain.Provider
 
 func (s *AdminService) CreateProvider(tenantID uint64, provider *domain.Provider) error {
 	if provider.Type == "commandcode" && (provider.Config == nil || provider.Config.CommandCode == nil || strings.TrimSpace(provider.Config.CommandCode.APIKey) == "") {
-		return errors.New("missing Command Code API key")
+		return fmt.Errorf("%w: missing Command Code API key", domain.ErrInvalidInput)
 	}
 	provider.TenantID = tenantID
 	provider.MaxConcurrency = max(provider.MaxConcurrency, 0)

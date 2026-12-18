@@ -85,7 +85,13 @@ func sessionID(c *flow.Ctx) string {
 			sid = cache.Str
 		} else if prev := gjson.GetBytes(body, "previous_response_id"); prev.Type == gjson.String && prev.Str != "" && sid == prev.Str {
 			// Use the common metadata/client fallback without Responses-specific IDs.
-			sid = client.NewAdapter().ExtractSessionID(c.Request, body, domain.ClientTypeOpenAI)
+			req := c.Request
+			original, _ := c.Get(flow.KeyOriginalUserAgent)
+			if ua, ok := original.(string); ok {
+				req = req.Clone(req.Context())
+				req.Header.Set("User-Agent", ua)
+			}
+			sid = client.NewAdapter().ExtractSessionID(req, body, domain.ClientTypeOpenAI)
 		}
 	}
 	// maxx's generated session identifies a client, not an individual transcript.

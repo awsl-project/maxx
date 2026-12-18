@@ -154,7 +154,10 @@ func TestResponsesWithoutCacheKey(t *testing.T) {
 	c := flow.NewCtx(nil, httptest.NewRequest("POST", "/v1/responses", nil))
 	c.Set(flow.KeyClientType, domain.ClientTypeCodex)
 	c.Set(flow.KeyRequestBody, []byte(`{"input":"first"}`))
+	c.Request.Header.Set("User-Agent", "client/1")
 	want := sessionID(c)
+	c.Set(flow.KeyOriginalUserAgent, c.Request.UserAgent())
+	c.Request.Header.Set("User-Agent", "override/1")
 	for _, prev := range []string{"resp_A", "resp_B"} {
 		c.Set(flow.KeySessionID, prev)
 		c.Set(flow.KeyRequestBody, []byte(`{"previous_response_id":"`+prev+`","input":[{"role":"user","content":"first"},{"role":"user","content":"next"}]}`))

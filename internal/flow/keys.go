@@ -15,6 +15,7 @@ const (
 	KeyRequestBody             = "request_body"
 	KeyOriginalRequestBody     = "original_request_body"
 	KeyRequestHeaders          = "request_headers"
+	KeyOriginalUserAgent       = "original_user_agent"
 	KeyGlobalUserAgentOverride = "global_user_agent_override"
 	KeyRequestURI              = "request_uri"
 	// KeyResponsesClientPath holds the client's original Responses API request URI

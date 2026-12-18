@@ -548,7 +548,7 @@ func TestCommandCodeKey(t *testing.T) {
 	p := func(key string) *domain.Provider {
 		return &domain.Provider{Type: "commandcode", Config: &domain.ProviderConfig{CommandCode: &domain.ProviderConfigCommandCode{APIKey: key}}}
 	}
-	if new(AdminService).CreateProvider(1, p("  ")) == nil {
+	if err := new(AdminService).CreateProvider(1, p("  ")); !errors.Is(err, domain.ErrInvalidInput) {
 		t.Fatal("accepted blank key")
 	}
 	for input, want := range map[string]string{"": "old", " \t": "old", "new": "new"} {

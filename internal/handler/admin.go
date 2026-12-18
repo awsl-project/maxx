@@ -238,6 +238,10 @@ func (h *AdminHandler) handleProviders(w http.ResponseWriter, r *http.Request, i
 			return
 		}
 		if err := h.svc.CreateProvider(tenantID, &provider); err != nil {
+			if errors.Is(err, domain.ErrInvalidInput) {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
