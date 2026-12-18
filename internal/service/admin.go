@@ -156,7 +156,17 @@ func (s *AdminService) GetProvider(tenantID uint64, id uint64) (*domain.Provider
 	return s.providerRepo.GetByID(tenantID, id)
 }
 
+func validateCommandCodeKey(provider *domain.Provider) error {
+	if provider.Type == "commandcode" && (provider.Config == nil || provider.Config.CommandCode == nil || strings.TrimSpace(provider.Config.CommandCode.APIKey) == "") {
+		return fmt.Errorf("%w: missing Command Code API key", domain.ErrInvalidInput)
+	}
+	return nil
+}
+
 func (s *AdminService) CreateProvider(tenantID uint64, provider *domain.Provider) error {
+	if err := validateCommandCodeKey(provider); err != nil {
+		return err
+	}
 	provider.TenantID = tenantID
 	provider.MaxConcurrency = max(provider.MaxConcurrency, 0)
 	if provider.BlackBox {
@@ -190,6 +200,9 @@ func (s *AdminService) UpdateProvider(tenantID uint64, provider *domain.Provider
 	}
 	preserveExcludedProviderWriteOnlyMode(existing, provider)
 	preserveEmptyProviderSecrets(existing, provider)
+	if err := validateCommandCodeKey(provider); err != nil {
+		return err
+	}
 
 	// Auto-set SupportedClientTypes based on provider type
 	s.autoSetSupportedClientTypes(provider)
@@ -658,6 +671,15 @@ func preserveEmptyProviderSecrets(existing, incoming *domain.Provider) {
 				incoming.Config.OpenRouter = &openrouter
 			} else if incoming.Config.OpenRouter.APIKey == "" {
 				incoming.Config.OpenRouter.APIKey = existing.Config.OpenRouter.APIKey
+			}
+		}
+	case "commandcode":
+		if existing.Config.CommandCode != nil {
+			if incoming.Config.CommandCode == nil {
+				commandcode := *existing.Config.CommandCode
+				incoming.Config.CommandCode = &commandcode
+			} else if strings.TrimSpace(incoming.Config.CommandCode.APIKey) == "" {
+				incoming.Config.CommandCode.APIKey = existing.Config.CommandCode.APIKey
 			}
 		}
 	case "zai":

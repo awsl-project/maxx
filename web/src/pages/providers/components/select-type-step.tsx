@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { quickTemplates, PROVIDER_TYPE_CONFIGS, type ProviderFormData } from '../types';
 import openrouterLogo from '@/assets/icons/openrouter.svg';
+import commandCodeLogo from '@/assets/icons/commandcode.svg';
 import zhipuLogo from '@/assets/icons/zhipu.svg';
 import { Button } from '@/components/ui';
 import { PageHeader } from '@/components/layout/page-header';
@@ -276,6 +277,37 @@ export function SelectTypeStep() {
 
                     {formData.type === 'openrouter' && (
                       <CheckCircle2 className="size-5 text-provider-openrouter shrink-0 self-center animate-in zoom-in-50 duration-200" />
+                    )}
+                  </div>
+                </Button>
+              )}
+
+              {!PROVIDER_TYPE_CONFIGS.commandcode.hidden && (
+                <Button
+                  onClick={() => handleSelectType('commandcode')}
+                  variant="ghost"
+                  className={`group p-0 rounded-xl border text-left h-auto w-full overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                    formData.type === 'commandcode'
+                      ? 'border-provider-commandcode bg-provider-commandcode/10 shadow-sm'
+                      : 'border-border bg-card hover:bg-muted hover:border-accent/30 hover:shadow-sm'
+                  }`}
+                >
+                  <div className="p-4 sm:p-5 flex items-center gap-3 sm:gap-4 min-w-0 w-full">
+                    <div className="size-10 sm:size-11 md:size-12 rounded-lg bg-provider-commandcode/15 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                      <img src={commandCodeLogo} alt="Command Code" className="size-5 md:size-6 object-contain" />
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <h3 className="text-sm sm:text-base font-semibold text-foreground leading-tight truncate">
+                        {t('addProvider.commandcode.name')}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                        {t('addProvider.commandcode.description')}
+                      </p>
+                    </div>
+
+                    {formData.type === 'commandcode' && (
+                      <CheckCircle2 className="size-5 text-provider-commandcode shrink-0 self-center animate-in zoom-in-50 duration-200" />
                     )}
                   </div>
                 </Button>

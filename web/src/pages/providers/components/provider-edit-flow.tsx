@@ -48,7 +48,7 @@ import { KiroProviderView } from './kiro-provider-view';
 import { CodexProviderView } from './codex-provider-view';
 import { ClaudeProviderView } from './claude-provider-view';
 import { OpenRouterProviderView } from './openrouter-provider-view';
-import { ZaiProviderView } from './zai-provider-view';
+import { MultiProtocolProviderView } from './multi-protocol-provider-view';
 import { FalProviderView } from './fal-provider-view';
 import { NewApiProviderView } from './newapi-provider-view';
 import { OllamaProviderView } from './ollama-provider-view';
@@ -963,11 +963,10 @@ export function ProviderEditFlow({ provider, onClose }: ProviderEditFlowProps) {
     );
   }
 
-  // z.ai (智谱 GLM) provider
-  if (provider.type === 'zai') {
+  if (provider.type === 'zai' || provider.type === 'commandcode') {
     return (
       <>
-        <ZaiProviderView
+        <MultiProtocolProviderView
           provider={provider}
           onDelete={() => setShowDeleteConfirm(true)}
           onClose={onClose}

@@ -612,6 +612,10 @@ func (h *SelfServiceHandler) handleProviders(w http.ResponseWriter, r *http.Requ
 			return
 		}
 		if err := h.svc.CreateProvider(tenantID, &provider); err != nil {
+			if errors.Is(err, domain.ErrInvalidInput) {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+				return
+			}
 			writeSelfServiceInternalError(w, "CreateProvider failed", err)
 			return
 		}
@@ -2390,6 +2394,11 @@ func sanitizeProvider(provider *domain.Provider) *domain.Provider {
 		openrouter.APIKey = ""
 		config.OpenRouter = &openrouter
 	}
+	if config.CommandCode != nil {
+		commandcode := *config.CommandCode
+		commandcode.APIKey = ""
+		config.CommandCode = &commandcode
+	}
 	if config.Zai != nil {
 		zai := *config.Zai
 		zai.APIKey = ""
@@ -2443,6 +2452,10 @@ func sanitizeProviderAfterMutation(provider *domain.Provider) *domain.Provider {
 }
 
 func writeProviderMutationError(w http.ResponseWriter, err error) {
+	if errors.Is(err, domain.ErrInvalidInput) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
 	if errors.Is(err, service.ErrProviderBlackBoxLocked) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
 		return

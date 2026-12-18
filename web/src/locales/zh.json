@@ -2241,6 +2241,17 @@
       "modelMappingTo": "OpenRouter 模型 id",
       "modelMappingEmpty": "暂无映射 — 模型原样透传"
     },
+    "commandcode": {
+      "name": "Command Code",
+      "description": "原生支持 Chat Completions、Responses 和 Messages",
+      "apiKey": "Command Code API Key",
+      "apiKeyHint": "使用 Command Code Provider API 密钥",
+      "clientsTitle": "客户端类型",
+      "clientClaudeDesc": "Anthropic Messages (/messages)",
+      "clientOpenaiDesc": "OpenAI Chat Completions (/chat/completions)",
+      "clientCodexDesc": "Codex / OpenAI Responses (/responses)",
+      "clientRequired": "至少启用一种客户端类型。"
+    },
     "zai": {
       "name": "z.ai（智谱 GLM）",
       "description": "智谱 GLM · 兼容 Anthropic + OpenAI 端点",

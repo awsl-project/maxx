@@ -16,6 +16,7 @@ describe('provider type helpers', () => {
       'claude',
       'bedrock',
       'openrouter',
+      'commandcode',
       'zai',
       'workbuddy-ai',
       'grok',

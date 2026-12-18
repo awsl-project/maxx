@@ -347,6 +347,7 @@ func (h *ProxyHandler) ingress(c *flow.Ctx) {
 	// 已自行 Clone。
 	originalBody := body
 	if ua := h.globalUserAgentOverride(); ua != "" {
+		c.Set(flow.KeyOriginalUserAgent, r.UserAgent())
 		r.Header.Set("User-Agent", ua)
 		c.Set(flow.KeyGlobalUserAgentOverride, ua)
 	}

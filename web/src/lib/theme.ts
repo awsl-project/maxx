@@ -22,6 +22,7 @@ export type ProviderType =
   | 'codex'
   | 'claude'
   | 'openrouter'
+  | 'commandcode'
   | 'zai'
   | 'workbuddy-ai'
   | 'grok'

@@ -2245,6 +2245,17 @@
       "modelMappingTo": "OpenRouter model id",
       "modelMappingEmpty": "No mappings — models are passed through as-is"
     },
+    "commandcode": {
+      "name": "Command Code",
+      "description": "Native Chat Completions, Responses and Messages",
+      "apiKey": "Command Code API Key",
+      "apiKeyHint": "Use your Command Code Provider API key.",
+      "clientsTitle": "Client Types",
+      "clientClaudeDesc": "Anthropic Messages (/messages)",
+      "clientOpenaiDesc": "OpenAI Chat Completions (/chat/completions)",
+      "clientCodexDesc": "Codex / OpenAI Responses (/responses)",
+      "clientRequired": "Enable at least one client type."
+    },
     "zai": {
       "name": "z.ai (智谱 GLM)",
       "description": "Zhipu GLM · Anthropic + OpenAI compatible",
