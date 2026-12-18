@@ -2452,6 +2452,10 @@ func sanitizeProviderAfterMutation(provider *domain.Provider) *domain.Provider {
 }
 
 func writeProviderMutationError(w http.ResponseWriter, err error) {
+	if errors.Is(err, domain.ErrInvalidInput) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
 	if errors.Is(err, service.ErrProviderBlackBoxLocked) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
 		return

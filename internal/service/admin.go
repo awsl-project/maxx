@@ -156,9 +156,16 @@ func (s *AdminService) GetProvider(tenantID uint64, id uint64) (*domain.Provider
 	return s.providerRepo.GetByID(tenantID, id)
 }
 
-func (s *AdminService) CreateProvider(tenantID uint64, provider *domain.Provider) error {
+func validateCommandCodeKey(provider *domain.Provider) error {
 	if provider.Type == "commandcode" && (provider.Config == nil || provider.Config.CommandCode == nil || strings.TrimSpace(provider.Config.CommandCode.APIKey) == "") {
 		return fmt.Errorf("%w: missing Command Code API key", domain.ErrInvalidInput)
+	}
+	return nil
+}
+
+func (s *AdminService) CreateProvider(tenantID uint64, provider *domain.Provider) error {
+	if err := validateCommandCodeKey(provider); err != nil {
+		return err
 	}
 	provider.TenantID = tenantID
 	provider.MaxConcurrency = max(provider.MaxConcurrency, 0)
@@ -193,6 +200,9 @@ func (s *AdminService) UpdateProvider(tenantID uint64, provider *domain.Provider
 	}
 	preserveExcludedProviderWriteOnlyMode(existing, provider)
 	preserveEmptyProviderSecrets(existing, provider)
+	if err := validateCommandCodeKey(provider); err != nil {
+		return err
+	}
 
 	// Auto-set SupportedClientTypes based on provider type
 	s.autoSetSupportedClientTypes(provider)

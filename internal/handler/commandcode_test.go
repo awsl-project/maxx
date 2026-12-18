@@ -36,3 +36,32 @@ func TestCommandCodeBlankKey(t *testing.T) {
 		}
 	}
 }
+
+func TestCommandCodeUpdateKey(t *testing.T) {
+	repo := &adminTestProviderRepo{}
+	admin := newAdminHandlerForProviderImportExportTests(repo)
+	for _, update := range []func(http.ResponseWriter, *http.Request, uint64){
+		admin.handleProviders,
+		(&SelfServiceHandler{svc: admin.svc}).handleProviders,
+	} {
+		repo.providers = []*domain.Provider{{ID: 1, Type: "custom"}}
+		put := func(key string, want int) {
+			t.Helper()
+			r := newSelfServiceAdminRequestWithBody("PUT", "/providers/1", `{"type":"commandcode","config":{"commandcode":{"apiKey":"`+key+`"}}}`)
+			w := httptest.NewRecorder()
+			update(w, r, 1)
+			if w.Code != want {
+				t.Fatalf("got %d, want %d: %s", w.Code, want, w.Body.String())
+			}
+		}
+		put("  ", http.StatusBadRequest)
+		if repo.providers[0].Type != "custom" {
+			t.Fatal("invalid conversion persisted")
+		}
+		put("dummy", http.StatusOK)
+		put("  ", http.StatusOK)
+		if repo.providers[0].Config.CommandCode.APIKey != "dummy" {
+			t.Fatal("lost key after edit")
+		}
+	}
+}
