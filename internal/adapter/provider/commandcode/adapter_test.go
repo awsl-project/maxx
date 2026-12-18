@@ -23,8 +23,8 @@ func TestOutbound(t *testing.T) {
 		w.Write([]byte("data: {\"type\":\"response.completed\"}\n\ndata: [DONE]\n\n"))
 	}))
 	defer server.Close()
-	root := server.URL + "/provider/v1"
-	p := &domain.Provider{Type: "commandcode", Config: &domain.ProviderConfig{CommandCode: &domain.ProviderConfigCommandCode{APIKey: "sk-test"}}}
+	root := "http://upstream.invalid/provider/v1"
+	p := &domain.Provider{Type: "commandcode", Config: &domain.ProviderConfig{ProxyURL: server.URL, CommandCode: &domain.ProviderConfigCommandCode{APIKey: "sk-test"}}}
 	a, err := newAdapter(p, root)
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +86,7 @@ func TestOutbound(t *testing.T) {
 			}
 		})
 	}
-	other := &domain.Provider{Type: "custom", Config: &domain.ProviderConfig{Custom: &domain.ProviderConfigCustom{BaseURL: root, APIKey: "sk-test"}}}
+	other := &domain.Provider{Type: "custom", Config: &domain.ProviderConfig{Custom: &domain.ProviderConfigCustom{BaseURL: server.URL + "/provider/v1", APIKey: "sk-test"}}}
 	a, err = custom.NewAdapter(other)
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +150,26 @@ func TestResponsesSession(t *testing.T) {
 	}
 }
 
+func TestResponsesWithoutCacheKey(t *testing.T) {
+	c := flow.NewCtx(nil, httptest.NewRequest("POST", "/v1/responses", nil))
+	c.Set(flow.KeyClientType, domain.ClientTypeCodex)
+	c.Set(flow.KeyRequestBody, []byte(`{"input":"first"}`))
+	want := sessionID(c)
+	for _, prev := range []string{"resp_A", "resp_B"} {
+		c.Set(flow.KeySessionID, prev)
+		c.Set(flow.KeyRequestBody, []byte(`{"previous_response_id":"`+prev+`","input":[{"role":"user","content":"first"},{"role":"user","content":"next"}]}`))
+		if sessionID(c) != want {
+			t.Fatal("response ID changed session")
+		}
+	}
+}
+
 func TestFixerRetry(t *testing.T) {
+	t.Run("json", func(t *testing.T) { testFixerRetry(t, false) })
+	t.Run("stream", func(t *testing.T) { testFixerRetry(t, true) })
+}
+
+func testFixerRetry(t *testing.T, stream bool) {
 	attempts := make(chan http.Header, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		attempts <- r.Header.Clone()
@@ -158,8 +177,13 @@ func TestFixerRetry(t *testing.T) {
 			http.Error(w, "invalid beta flag", 400)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"type":"message","content":[]}`))
+		if !stream {
+			w.Header().Set("Content-Type", "application/json")
+			w.Write([]byte(`{"type":"message","content":[]}`))
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Write([]byte("data: {\"type\":\"message_stop\"}\n\n"))
 	}))
 	defer server.Close()
 	p := &domain.Provider{Type: "commandcode", Config: &domain.ProviderConfig{CommandCode: &domain.ProviderConfigCommandCode{APIKey: "sk-test"}}}
@@ -171,9 +195,16 @@ func TestFixerRetry(t *testing.T) {
 	c := flow.NewCtx(httptest.NewRecorder(), r)
 	c.Set(flow.KeyClientType, domain.ClientTypeClaude)
 	c.Set(flow.KeyRequestURI, r.URL.Path)
-	c.Set(flow.KeyRequestBody, []byte(`{"model":"test","messages":[{"role":"user","content":"hello"}]}`))
+	body := `{"model":"test","messages":[{"role":"user","content":"hello"}]}`
+	if stream {
+		body = `{"stream":true,` + body[1:]
+	}
+	c.Set(flow.KeyRequestBody, []byte(body))
 	if err := a.Execute(c, p); err != nil {
 		t.Fatal(err)
+	}
+	if stream && !strings.Contains(c.Writer.(*httptest.ResponseRecorder).Body.String(), "message_stop") {
+		t.Fatal("missing retry stream")
 	}
 	if len(attempts) != 2 {
 		t.Fatalf("attempts: %d", len(attempts))

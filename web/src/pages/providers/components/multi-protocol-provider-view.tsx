@@ -84,6 +84,7 @@ export function MultiProtocolProviderView({
         type,
         maxConcurrency: normalizeMaxConcurrency(maxConcurrency),
         config: {
+          ...provider.config,
           disableErrorCooldown,
           retryOpenAIPolicyFlaggedPrompt,
           openAISystemPrompt: openAISystemPrompt.trim() || undefined,

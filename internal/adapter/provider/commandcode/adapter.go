@@ -30,14 +30,12 @@ func newAdapter(p *domain.Provider, root string) (provider.ProviderAdapter, erro
 	key := strings.TrimSpace(p.Config.CommandCode.APIKey)
 	synth := *p
 	synth.SupportedClientTypes = domain.CanonicalSupportedClientTypes("commandcode", p.SupportedClientTypes)
-	synth.Config = &domain.ProviderConfig{
-		DisableErrorCooldown: p.Config.DisableErrorCooldown,
-		Custom: &domain.ProviderConfigCustom{
-			BaseURL:  root,
-			APIKey:   key,
-			Disguise: &domain.ProviderConfigCustomDisguise{Type: domain.DisguiseTypeNone},
-		},
+	cfg := *p.Config
+	cfg.Custom = &domain.ProviderConfigCustom{
+		BaseURL: root, APIKey: key,
+		Disguise: &domain.ProviderConfigCustomDisguise{Type: domain.DisguiseTypeNone},
 	}
+	synth.Config = &cfg
 	return custom.NewAdapterWithRequestHook(&synth, func(c *flow.Ctx, r *http.Request) {
 		for _, name := range []string{"X-Api-Key", "X-Goog-Api-Key", "Proxy-Authorization", "Cookie"} {
 			r.Header.Del(name)
@@ -85,6 +83,9 @@ func sessionID(c *flow.Ctx) string {
 		// previous_response_id changes on each turn; a stable cache key takes precedence.
 		if cache := gjson.GetBytes(body, "prompt_cache_key"); cache.Type == gjson.String && cache.Str != "" {
 			sid = cache.Str
+		} else if prev := gjson.GetBytes(body, "previous_response_id"); prev.Type == gjson.String && prev.Str != "" && sid == prev.Str {
+			// Use the common metadata/client fallback without Responses-specific IDs.
+			sid = client.NewAdapter().ExtractSessionID(c.Request, body, domain.ClientTypeOpenAI)
 		}
 	}
 	// maxx's generated session identifies a client, not an individual transcript.

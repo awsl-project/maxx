@@ -543,3 +543,19 @@ func TestAdminServiceBulkUpdateProvidersSkipsBlackBoxOpenAISystemPrompt(t *testi
 		t.Fatalf("black-box prompt = %q, want preserved secret", updatedBlackBox.Config.OpenAISystemPrompt)
 	}
 }
+
+func TestCommandCodeKey(t *testing.T) {
+	p := func(key string) *domain.Provider {
+		return &domain.Provider{Type: "commandcode", Config: &domain.ProviderConfig{CommandCode: &domain.ProviderConfigCommandCode{APIKey: key}}}
+	}
+	if new(AdminService).CreateProvider(1, p("  ")) == nil {
+		t.Fatal("accepted blank key")
+	}
+	for input, want := range map[string]string{"": "old", " \t": "old", "new": "new"} {
+		incoming := p(input)
+		preserveEmptyProviderSecrets(p("old"), incoming)
+		if incoming.Config.CommandCode.APIKey != want {
+			t.Fatal("unexpected key replacement")
+		}
+	}
+}

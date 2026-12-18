@@ -2,7 +2,13 @@ import commandCodeLogo from '@/assets/icons/commandcode.svg';
 import { useRef, useState } from 'react';
 import { ChevronLeft, Key, Check, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useCreateProvider, useCreateModelMapping } from '@/hooks/queries';
+import {
+  useCreateProvider,
+  useUpdateProvider,
+  useCreateModelMapping,
+  useDeleteModelMapping,
+  useUpdateModelMapping,
+} from '@/hooks/queries';
 import type { CreateProviderData } from '@/lib/transport';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +25,9 @@ import {
 export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' }) {
   const { t } = useTranslation();
   const { goToSelectType, goToProviders } = useProviderNavigation();
+  const updateProvider = useUpdateProvider();
+  const deleteMapping = useDeleteModelMapping();
+  const updateMapping = useUpdateModelMapping();
   const createProvider = useCreateProvider();
   const createModelMapping = useCreateModelMapping();
 
@@ -40,7 +49,8 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
   // mappings must not be re-inserted. Refs, not state — these are save-attempt
   // bookkeeping, not render inputs.
   const createdProviderIdRef = useRef<number | null>(null);
-  const submittedMappingsRef = useRef<Set<string>>(new Set());
+  const submittedMappingsRef = useRef(new Map<string, { id: number; target: string }>());
+  const [locked, setLocked] = useState(false);
 
   const supportedClientTypes: ('claude' | 'openai' | 'codex')[] = [
     ...(claudeEnabled ? (['claude'] as const) : []),
@@ -58,45 +68,50 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
     setSaveStatus('idle');
 
     try {
-      // Create the provider only once. On a retry after a mapping failure the id
-      // is already known, so reuse it instead of POSTing a second provider.
+      const data: CreateProviderData = {
+        type,
+        name: name.trim(),
+        logo: type === 'zai' ? zhipuLogo : commandCodeLogo,
+        maxConcurrency: normalizeMaxConcurrency(maxConcurrency),
+        config: {
+          disableErrorCooldown,
+          ...(type === 'zai'
+            ? { zai: { apiKey: apiKey.trim(), plan } }
+            : { commandcode: { apiKey: apiKey.trim() } }),
+        },
+        supportedClientTypes,
+        excludeFromExport: blackBox,
+        blackBox,
+      };
+
       let providerId = createdProviderIdRef.current;
       if (providerId == null) {
-        const data: CreateProviderData = {
-          type,
-          name: name.trim(),
-          logo: type === 'zai' ? zhipuLogo : commandCodeLogo,
-          maxConcurrency: normalizeMaxConcurrency(maxConcurrency),
-          config: {
-            disableErrorCooldown,
-            ...(type === 'zai'
-              ? { zai: { apiKey: apiKey.trim(), plan } }
-              : { commandcode: { apiKey: apiKey.trim() } }),
-          },
-          supportedClientTypes,
-          excludeFromExport: blackBox,
-          blackBox,
-        };
-
         const provider = await createProvider.mutateAsync(data);
         providerId = provider.id;
         createdProviderIdRef.current = provider.id;
+      } else if (!locked) {
+        await updateProvider.mutateAsync({ id: providerId, data });
       }
+      setLocked(blackBox);
 
-      // Persist model mappings as provider-scoped ModelMapping entities — the
-      // mechanism executor.mapModel actually consults at request time (e.g.
-      // claude-sonnet-4-5 → glm-4.6). Skip any already committed on a previous
-      // attempt so a retry only fills the gaps (createModelMapping inserts).
+      const submitted = submittedMappingsRef.current;
+      for (const [pattern, mapping] of submitted) {
+        if (Object.hasOwn(modelMapping, pattern)) continue;
+        await deleteMapping.mutateAsync(mapping.id);
+        submitted.delete(pattern);
+      }
       for (const [pattern, target] of Object.entries(modelMapping)) {
-        const mappingKey = `${pattern}\0${target}`;
-        if (submittedMappingsRef.current.has(mappingKey)) continue;
-        await createModelMapping.mutateAsync({
-          scope: 'provider',
-          providerID: providerId,
-          pattern,
-          target,
-        });
-        submittedMappingsRef.current.add(mappingKey);
+        const existing = submitted.get(pattern);
+        if (existing?.target === target) continue;
+        const mapping = existing
+          ? await updateMapping.mutateAsync({ id: existing.id, data: { pattern, target } })
+          : await createModelMapping.mutateAsync({
+              scope: 'provider',
+              providerID: providerId,
+              pattern,
+              target,
+            });
+        submitted.set(pattern, { id: mapping.id, target });
       }
 
       setSaveStatus('success');
@@ -133,9 +148,9 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
       </PageHeader>
 
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-7xl space-y-8">
+        <div inert={saving} className="mx-auto max-w-7xl space-y-8">
           {/* Basic Info */}
-          <div className="space-y-6">
+          <div inert={locked} className="space-y-6">
             <h3 className="text-lg font-semibold text-text-primary border-b border-border pb-2">
               {t('provider.basicInfo')}
             </h3>
@@ -188,7 +203,7 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
           </div>
 
           {type === 'zai' && (
-            <div className="space-y-6">
+            <div inert={locked} className="space-y-6">
               <h3 className="text-lg font-semibold text-text-primary border-b border-border pb-2">
                 {t(`addProvider.${type}.planTitle`)}
               </h3>
@@ -216,7 +231,7 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
               <p className="text-xs text-muted-foreground">{t(`addProvider.${type}.planHint`)}</p>
             </div>
           )}
-          <div className="space-y-6">
+          <div inert={locked} className="space-y-6">
             <h3 className="text-lg font-semibold text-text-primary border-b border-border pb-2">
               {t(`addProvider.${type}.clientsTitle`)}
             </h3>
@@ -264,7 +279,7 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
           <OpenRouterModelMappings mappings={modelMapping} onChange={setModelMapping} />
 
           {/* Error Cooldown */}
-          <div className="space-y-6">
+          <div inert={locked} className="space-y-6">
             <h3 className="text-lg font-semibold text-text-primary border-b border-border pb-2">
               {t('provider.errorCooldownTitle')}
             </h3>
@@ -282,7 +297,7 @@ export function MultiProtocolConfigStep({ type }: { type: 'zai' | 'commandcode' 
           </div>
 
           {/* Visibility */}
-          <div className="space-y-6">
+          <div inert={locked} className="space-y-6">
             <h3 className="text-lg font-semibold text-text-primary border-b border-border pb-2">
               {t('provider.visibilityAndExport')}
             </h3>

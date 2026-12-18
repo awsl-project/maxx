@@ -351,12 +351,17 @@ func (h *AdminHandler) fetchProviderRuntimeModels(r *http.Request, provider *dom
 		if provider.Config.OpenRouter == nil || strings.TrimSpace(provider.Config.OpenRouter.APIKey) == "" {
 			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "openrouter api key unavailable"}
 		}
-		return fetchOpenAICompatibleModels(r, "https://openrouter.ai/api/v1/models", provider.Config.OpenRouter.APIKey, "openrouter")
+		return fetchOpenAICompatibleModels(http.DefaultClient, r, "https://openrouter.ai/api/v1/models", provider.Config.OpenRouter.APIKey, "openrouter")
 	case "commandcode":
 		if provider.Config.CommandCode == nil || strings.TrimSpace(provider.Config.CommandCode.APIKey) == "" {
 			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "commandcode api key unavailable"}
 		}
-		return fetchOpenAICompatibleModels(r, commandcode.BaseURL+"/models", provider.Config.CommandCode.APIKey, "commandcode")
+		client, err := adapterprovider.NewHTTPClient(provider, 10*time.Second, true)
+		if err != nil {
+			return providerRuntimeModelsResult{Error: "invalid Command Code proxy configuration"}
+		}
+		defer client.CloseIdleConnections()
+		return fetchOpenAICompatibleModels(client, r, commandcode.BaseURL+"/models", provider.Config.CommandCode.APIKey, "commandcode")
 	case "zai":
 		if provider.Config.Zai == nil || strings.TrimSpace(provider.Config.Zai.APIKey) == "" {
 			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "zai api key unavailable"}
@@ -364,7 +369,7 @@ func (h *AdminHandler) fetchProviderRuntimeModels(r *http.Request, provider *dom
 		// z.ai's OpenAI-compatible surface exposes the GLM catalog at
 		// .../paas/v4/models (the Anthropic endpoint has no model listing). The root
 		// depends on the plan (coding vs standard API), so resolve it centrally.
-		return fetchOpenAICompatibleModels(r, zai.OpenAIBaseURL(provider.Config.Zai.Plan)+"/models", provider.Config.Zai.APIKey, "zai")
+		return fetchOpenAICompatibleModels(http.DefaultClient, r, zai.OpenAIBaseURL(provider.Config.Zai.Plan)+"/models", provider.Config.Zai.APIKey, "zai")
 	case "custom", "newapi":
 		// new-api is OpenAI-compatible, so /v1/models discovery works the same way.
 		if provider.Config.Custom == nil || strings.TrimSpace(customRuntimeModelsBaseURL(provider.Config.Custom)) == "" {
@@ -374,7 +379,7 @@ func (h *AdminHandler) fetchProviderRuntimeModels(r *http.Request, provider *dom
 		if err != nil {
 			return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: err.Error()}
 		}
-		return fetchOpenAICompatibleModels(r, modelsURL, provider.Config.Custom.APIKey, "custom")
+		return fetchOpenAICompatibleModels(http.DefaultClient, r, modelsURL, provider.Config.Custom.APIKey, "custom")
 	default:
 		return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "provider runtime model discovery unsupported"}
 	}
@@ -407,7 +412,7 @@ func providerModelsURL(baseURL string) (string, error) {
 	return baseURL + "/v1/models", nil
 }
 
-func fetchOpenAICompatibleModels(r *http.Request, modelsURL string, apiKey string, source string) providerRuntimeModelsResult {
+func fetchOpenAICompatibleModels(client *http.Client, r *http.Request, modelsURL string, apiKey string, source string) providerRuntimeModelsResult {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
@@ -420,7 +425,7 @@ func fetchOpenAICompatibleModels(r *http.Request, modelsURL string, apiKey strin
 	}
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return providerRuntimeModelsResult{Available: false, Models: []string{}, Error: "fetch provider models failed: " + err.Error()}
 	}
